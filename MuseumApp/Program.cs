@@ -65,6 +65,8 @@ namespace Museum
                     case "2": AddExhibit(); Pause(); break;
                     case "3": SearchExhibits(); Pause(); break;
                     case "4": EditExhibit(); Pause(); break;
+                    case "5": DeleteExhibit(); Pause(); break;
+                    case "6": ShowSummary(); Pause(); break;
                     case "7": FillSampleData(); Pause(); break;
                     case "8": ShowAbout(count, Capacity); Pause(); break;
                     case "9": ShowCostTable(); Pause(); break;
@@ -83,6 +85,8 @@ namespace Museum
             Console.WriteLine("2 — додати експонат");
             Console.WriteLine("3 — знайти експонат");
             Console.WriteLine("4 — змінити експонат");
+            Console.WriteLine("5 — видалити експонат");
+            Console.WriteLine("6 — підсумки");
             Console.WriteLine("7 — заповнити тестовими даними");
             Console.WriteLine("8 — довідка про програму");
             Console.WriteLine("9 — вартість реставрації залежно від площі");
@@ -617,6 +621,78 @@ namespace Museum
             Console.WriteLine("Запис оновлено.");
             PrintExhibitsHeader();
             PrintExhibitRow(index);
+        }
+
+        static void DeleteExhibit()
+        {
+            if (count == 0) { Console.WriteLine("Експонатів поки немає."); return; }
+
+            int id = ReadInt("Номер експоната: ", 1, int.MaxValue);
+            int index = FindIndexById(ids, count, id);
+            if (index == -1) { Console.WriteLine($"Експоната №{id} немає."); return; }
+
+            if (!ReadYesNo($"Видалити експонат №{id} ({titles[index]})? (так/ні): "))
+            {
+                Console.WriteLine("Скасовано.");
+                return;
+            }
+
+            for (int i = index; i < count - 1; i++)
+            {
+                ids[i] = ids[i + 1];
+                titles[i] = titles[i + 1];
+                authors[i] = authors[i + 1];
+                years[i] = years[i + 1];
+                sections[i] = sections[i + 1];
+                values[i] = values[i + 1];
+                conditions[i] = conditions[i + 1];
+                exhibited[i] = exhibited[i + 1];
+            }
+            count--;
+            Console.WriteLine($"Експонат №{id} видалено. Лишилося: {count}.");
+        }
+
+        static void Summarize(int[] idArray, decimal[] valueArray, bool[] exhibitedArray,
+            int used, out int total, out decimal exhibitedSum, out decimal max, out int maxId,
+            out decimal min, out int minId, out decimal average)
+        {
+            total = 0; exhibitedSum = 0; average = 0;
+            max = 0; maxId = 0; min = 0; minId = 0;
+            if (used == 0) { return; }
+
+            max = valueArray[0]; maxId = idArray[0];
+            min = valueArray[0]; minId = idArray[0];
+            decimal sum = 0;
+
+            for (int i = 0; i < used; i++)
+            {
+                total++;
+                sum += valueArray[i];
+                if (exhibitedArray[i]) { exhibitedSum += valueArray[i]; }
+                if (valueArray[i] > max) { max = valueArray[i]; maxId = idArray[i]; }
+                if (valueArray[i] < min) { min = valueArray[i]; minId = idArray[i]; }
+            }
+            average = sum / total;
+        }
+
+        static void ShowSummary()
+        {
+            if (count == 0)
+            {
+                Console.WriteLine("Підсумки недоступні: експонатів поки немає.");
+                return;
+            }
+
+            int total, maxId, minId;
+            decimal exhibitedSum, max, min, average;
+            Summarize(ids, values, exhibited, count, out total, out exhibitedSum,
+                out max, out maxId, out min, out minId, out average);
+
+            Console.WriteLine($"Експонатів: {total}");
+            Console.WriteLine($"Сумарна вартість виставлених: {exhibitedSum:F2} грн");
+            Console.WriteLine($"Найдорожчий: {max:F2} грн (експонат №{maxId})");
+            Console.WriteLine($"Найдешевший: {min:F2} грн (експонат №{minId})");
+            Console.WriteLine($"Середня вартість: {average:F2} грн");
         }
 
         static void IncreaseValue(int value)
