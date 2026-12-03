@@ -64,6 +64,7 @@ namespace Museum
                     case "1": ShowExhibits(); Pause(); break;
                     case "2": AddExhibit(); Pause(); break;
                     case "3": SearchExhibits(); Pause(); break;
+                    case "4": EditExhibit(); Pause(); break;
                     case "7": FillSampleData(); Pause(); break;
                     case "8": ShowAbout(count, Capacity); Pause(); break;
                     case "9": ShowCostTable(); Pause(); break;
@@ -81,6 +82,7 @@ namespace Museum
             Console.WriteLine("1 — показати всі експонати");
             Console.WriteLine("2 — додати експонат");
             Console.WriteLine("3 — знайти експонат");
+            Console.WriteLine("4 — змінити експонат");
             Console.WriteLine("7 — заповнити тестовими даними");
             Console.WriteLine("8 — довідка про програму");
             Console.WriteLine("9 — вартість реставрації залежно від площі");
@@ -523,6 +525,98 @@ namespace Museum
                 if (values[i] >= lower && values[i] <= upper) { ShowMatch(i, ref found); }
             }
             ShowFound(found, $"У діапазоні {lower:F2}–{upper:F2} грн експонатів немає.");
+        }
+
+        static int FindIndexById(int[] idArray, int used, int id)
+        {
+            for (int i = 0; i < used; i++)
+            {
+                if (idArray[i] == id) { return i; }
+            }
+            return -1;
+        }
+
+        static string AskKeep(string label, string current)
+        {
+            Console.Write($"{label} [{current}]: ");
+            return (Console.ReadLine() ?? "").Trim();
+        }
+
+        static string EditText(string label, string current, int maxLength)
+        {
+            while (true)
+            {
+                string input = AskKeep(label, current);
+                if (input.Length == 0) { return current; }
+                if (input.Length <= maxLength) { return input; }
+                Console.WriteLine($"Помилка: не більше {maxLength} символів.");
+            }
+        }
+
+        static int EditInt(string label, int current, int min, int max)
+        {
+            while (true)
+            {
+                string input = AskKeep(label, current.ToString());
+                if (input.Length == 0) { return current; }
+                if (int.TryParse(input, NumberStyles.Integer, CultureInfo.InvariantCulture,
+                    out int value) && value >= min && value <= max)
+                {
+                    return value;
+                }
+                Console.WriteLine($"Помилка: потрібне ціле число від {min} до {max}.");
+            }
+        }
+
+        static decimal EditDecimal(string label, decimal current, decimal min, decimal max)
+        {
+            while (true)
+            {
+                string input = AskKeep(label, current.ToString("F2"));
+                if (input.Length == 0) { return current; }
+                if (decimal.TryParse(input.Replace(',', '.'),
+                    NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint,
+                    CultureInfo.InvariantCulture, out decimal value) && value >= min && value <= max)
+                {
+                    return value;
+                }
+                Console.WriteLine($"Помилка: потрібне число від {min} до {max}.");
+            }
+        }
+
+        static bool EditYesNo(string label, bool current)
+        {
+            while (true)
+            {
+                string input = AskKeep(label, current ? "так" : "ні").ToLower();
+                if (input.Length == 0) { return current; }
+                if (input == "так") { return true; }
+                if (input == "ні") { return false; }
+                Console.WriteLine("Помилка: введіть «так» або «ні».");
+            }
+        }
+
+        static void EditExhibit()
+        {
+            if (count == 0) { Console.WriteLine("Експонатів поки немає."); return; }
+
+            int id = ReadInt("Номер експоната: ", 1, int.MaxValue);
+            int index = FindIndexById(ids, count, id);
+            if (index == -1) { Console.WriteLine($"Експоната №{id} немає."); return; }
+
+            Console.WriteLine("Порожній Enter лишає поле без змін. Номер не змінюється.");
+            titles[index] = EditText("Назва", titles[index], TitleLength);
+            authors[index] = EditText("Автор", authors[index], AuthorLength);
+            years[index] = EditInt("Рік створення", years[index], 1, DateTime.Today.Year);
+            sections[index] = EditText("Розділ експозиції", sections[index], SectionLength);
+            values[index] = EditDecimal("Оцінна вартість, грн", values[index], 0m, MaxValue);
+            conditions[index] = EditText("Стан", conditions[index], ConditionLength);
+            exhibited[index] = EditYesNo("Виставлений зараз (так/ні)", exhibited[index]);
+
+            Console.WriteLine();
+            Console.WriteLine("Запис оновлено.");
+            PrintExhibitsHeader();
+            PrintExhibitRow(index);
         }
 
         static void IncreaseValue(int value)
