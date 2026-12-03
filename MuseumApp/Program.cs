@@ -63,11 +63,12 @@ namespace Museum
                 {
                     case "1": ShowExhibits(); Pause(); break;
                     case "2": AddExhibit(); Pause(); break;
-                    case "3": FillSampleData(); Pause(); break;
-                    case "4": ShowAbout(count, Capacity); Pause(); break;
-                    case "5": ShowCostTable(); Pause(); break;
-                    case "6": ShowVisitorsTable(); Pause(); break;
-                    case "7": ShowPassingDemo(); Pause(); break;
+                    case "3": SearchExhibits(); Pause(); break;
+                    case "7": FillSampleData(); Pause(); break;
+                    case "8": ShowAbout(count, Capacity); Pause(); break;
+                    case "9": ShowCostTable(); Pause(); break;
+                    case "10": ShowVisitorsTable(); Pause(); break;
+                    case "11": ShowPassingDemo(); Pause(); break;
                     case "0": running = false; ShowGoodbye(); break;
                     default: ShowUnknownChoice(); Pause(); break;
                 }
@@ -79,11 +80,12 @@ namespace Museum
             Console.WriteLine("=== Музей ===");
             Console.WriteLine("1 — показати всі експонати");
             Console.WriteLine("2 — додати експонат");
-            Console.WriteLine("3 — заповнити тестовими даними");
-            Console.WriteLine("4 — довідка про програму");
-            Console.WriteLine("5 — вартість реставрації залежно від площі");
-            Console.WriteLine("6 — відвідуваність розділів за тиждень");
-            Console.WriteLine("7 — дослід: значиме й посилальне");
+            Console.WriteLine("3 — знайти експонат");
+            Console.WriteLine("7 — заповнити тестовими даними");
+            Console.WriteLine("8 — довідка про програму");
+            Console.WriteLine("9 — вартість реставрації залежно від площі");
+            Console.WriteLine("10 — відвідуваність розділів за тиждень");
+            Console.WriteLine("11 — дослід: значиме й посилальне");
             Console.WriteLine("0 — вихід");
             Console.Write("Ваш вибір: ");
         }
@@ -422,14 +424,10 @@ namespace Museum
                 return;
             }
 
-            Console.WriteLine($"{"№",4}  {"Назва",-26}{"Автор",-20}{"Рік",6}  {"Розділ",-14}" +
-                              $"{"Вартість, грн",15}  {"Стан",-14}{"Виставл.",9}");
-            Console.WriteLine(new string('-', 114));
+            PrintExhibitsHeader();
             for (int i = 0; i < count; i++)
             {
-                string mark = exhibited[i] ? "так" : "ні";
-                Console.WriteLine($"{ids[i],4}  {titles[i],-26}{authors[i],-20}{years[i],6}  " +
-                                  $"{sections[i],-14}{values[i],15:F2}  {conditions[i],-14}{mark,9}");
+                PrintExhibitRow(i);
             }
 
             Console.WriteLine($"\nЕкспонатів: {count}.");
@@ -454,6 +452,77 @@ namespace Museum
                 return 0;
             }
             return CalculateTotalValue(valueArray, used) / used;
+        }
+
+        static void PrintExhibitsHeader()
+        {
+            Console.WriteLine($"{"№",4}  {"Назва",-26}{"Автор",-20}{"Рік",6}  {"Розділ",-14}" +
+                              $"{"Вартість, грн",15}  {"Стан",-14}{"Виставл.",9}");
+            Console.WriteLine(new string('-', 114));
+        }
+
+        static void PrintExhibitRow(int i)
+        {
+            string mark = exhibited[i] ? "так" : "ні";
+            Console.WriteLine($"{ids[i],4}  {titles[i],-26}{authors[i],-20}{years[i],6}  " +
+                              $"{sections[i],-14}{values[i],15:F2}  {conditions[i],-14}{mark,9}");
+        }
+
+        static void SearchExhibits()
+        {
+            if (count == 0) { Console.WriteLine("Експонатів поки немає."); return; }
+
+            Console.WriteLine("1 — за частиною назви");
+            Console.WriteLine("2 — за діапазоном оцінної вартості");
+            int mode = ReadInt("Ваш вибір (1–2): ", 1, 2);
+            Console.WriteLine();
+
+            if (mode == 1) { SearchByTitle(); } else { SearchByValue(); }
+        }
+
+        static void ShowMatch(int i, ref int found)
+        {
+            if (found == 0) { PrintExhibitsHeader(); }
+            PrintExhibitRow(i);
+            found++;
+        }
+
+        static void ShowFound(int found, string emptyMessage)
+        {
+            Console.WriteLine(found == 0 ? emptyMessage : $"\nЗнайдено: {found}.");
+        }
+
+        static void SearchByTitle()
+        {
+            string query = ReadText("Частина назви: ", TitleLength);
+            Console.WriteLine();
+
+            int found = 0;
+            for (int i = 0; i < count; i++)
+            {
+                if (titles[i].Contains(query)) { ShowMatch(i, ref found); }
+            }
+            ShowFound(found, $"Експонатів, назва яких містить «{query}», не знайдено.");
+        }
+
+        static void SearchByValue()
+        {
+            decimal lower = ReadDecimal("Вартість від, грн: ", 0m, MaxValue);
+            decimal upper = ReadDecimal("Вартість до, грн: ", 0m, MaxValue);
+            Console.WriteLine();
+
+            if (lower > upper)
+            {
+                Console.WriteLine("Помилка: нижня межа більша за верхню.");
+                return;
+            }
+
+            int found = 0;
+            for (int i = 0; i < count; i++)
+            {
+                if (values[i] >= lower && values[i] <= upper) { ShowMatch(i, ref found); }
+            }
+            ShowFound(found, $"У діапазоні {lower:F2}–{upper:F2} грн експонатів немає.");
         }
 
         static void IncreaseValue(int value)
