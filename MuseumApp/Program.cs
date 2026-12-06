@@ -12,6 +12,8 @@ namespace Museum
         const int AuthorLength = 18;
         const int SectionLength = 12;
         const int ConditionLength = 12;
+        const int CatCapacity = 20;
+        const int CategoryLength = 13;
         const double MaterialRate = 140.0;
         const double WorkRate = 400.0;
 
@@ -25,6 +27,11 @@ namespace Museum
         static bool[] exhibited = new bool[Capacity];
         static int count = 0;
         static int nextId = 1;
+        static int[] catIds = new int[CatCapacity];
+        static string[] catNames = new string[CatCapacity];
+        static bool[] catActive = new bool[CatCapacity];
+        static int catCount = 0;
+        static int nextCatId = 1;
 
         static string[] fieldNames =
         {
@@ -66,12 +73,13 @@ namespace Museum
                     case "3": SearchExhibits(); Pause(); break;
                     case "4": EditExhibit(); Pause(); break;
                     case "5": DeleteExhibit(); Pause(); break;
-                    case "6": ShowSummary(); Pause(); break;
-                    case "7": FillSampleData(); Pause(); break;
-                    case "8": ShowAbout(count, Capacity); Pause(); break;
-                    case "9": ShowCostTable(); Pause(); break;
-                    case "10": ShowVisitorsTable(); Pause(); break;
-                    case "11": ShowPassingDemo(); Pause(); break;
+                    case "7": ShowSummary(); Pause(); break;
+                    case "8": CategoryMenu(); Pause(); break;
+                    case "9": FillSampleData(); Pause(); break;
+                    case "10": ShowAbout(count, Capacity); Pause(); break;
+                    case "11": ShowCostTable(); Pause(); break;
+                    case "12": ShowVisitorsTable(); Pause(); break;
+                    case "13": ShowPassingDemo(); Pause(); break;
                     case "0": running = false; ShowGoodbye(); break;
                     default: ShowUnknownChoice(); Pause(); break;
                 }
@@ -86,12 +94,13 @@ namespace Museum
             Console.WriteLine("3 — знайти експонат");
             Console.WriteLine("4 — змінити експонат");
             Console.WriteLine("5 — видалити експонат");
-            Console.WriteLine("6 — підсумки");
-            Console.WriteLine("7 — заповнити тестовими даними");
-            Console.WriteLine("8 — довідка про програму");
-            Console.WriteLine("9 — вартість реставрації залежно від площі");
-            Console.WriteLine("10 — відвідуваність розділів за тиждень");
-            Console.WriteLine("11 — дослід: значиме й посилальне");
+            Console.WriteLine("7 — підсумки");
+            Console.WriteLine("8 — довідник розділів");
+            Console.WriteLine("9 — заповнити тестовими даними");
+            Console.WriteLine("10 — довідка про програму");
+            Console.WriteLine("11 — вартість реставрації залежно від площі");
+            Console.WriteLine("12 — відвідуваність розділів за тиждень");
+            Console.WriteLine("13 — дослід: значиме й посилальне");
             Console.WriteLine("0 — вихід");
             Console.Write("Ваш вибір: ");
         }
@@ -693,6 +702,99 @@ namespace Museum
             Console.WriteLine($"Найдорожчий: {max:F2} грн (експонат №{maxId})");
             Console.WriteLine($"Найдешевший: {min:F2} грн (експонат №{minId})");
             Console.WriteLine($"Середня вартість: {average:F2} грн");
+        }
+
+        static string CategoryName(int id)
+        {
+            for (int i = 0; i < catCount; i++)
+            {
+                if (catIds[i] == id) { return catNames[i]; }
+            }
+            return "(невідома)";
+        }
+
+        static int CategoryIndex(int id)
+        {
+            for (int i = 0; i < catCount; i++)
+            {
+                if (catIds[i] == id) { return i; }
+            }
+            return -1;
+        }
+
+        static int CategoryIndexByName(string name)
+        {
+            for (int i = 0; i < catCount; i++)
+            {
+                if (catNames[i].ToLower() == name.ToLower()) { return i; }
+            }
+            return -1;
+        }
+
+        static int StoreCategory(string name)
+        {
+            catIds[catCount] = nextCatId;
+            catNames[catCount] = name;
+            catActive[catCount] = true;
+            catCount++;
+            nextCatId++;
+            return nextCatId - 1;
+        }
+
+        static void AddCategory()
+        {
+            if (catCount == CatCapacity) { Console.WriteLine("Довідник заповнений."); return; }
+
+            string name = ReadText("Назва розділу: ", CategoryLength);
+            if (CategoryIndexByName(name) != -1)
+            {
+                Console.WriteLine("Такий розділ уже є.");
+                return;
+            }
+
+            int id = StoreCategory(name);
+            Console.WriteLine($"Додано розділ №{id}.");
+        }
+
+        static void ShowCategories()
+        {
+            if (catCount == 0) { Console.WriteLine("Довідник порожній."); return; }
+
+            Console.WriteLine($"{"Код",4}  {"Назва",-16}{"Активний",9}");
+            Console.WriteLine(new string('-', 31));
+            for (int i = 0; i < catCount; i++)
+            {
+                string mark = catActive[i] ? "так" : "ні";
+                Console.WriteLine($"{catIds[i],4}  {catNames[i],-16}{mark,9}");
+            }
+            Console.WriteLine($"\nПозицій: {catCount}.");
+        }
+
+        static void ToggleCategory()
+        {
+            if (catCount == 0) { Console.WriteLine("Довідник порожній."); return; }
+
+            ShowCategories();
+            Console.WriteLine();
+            int index = CategoryIndex(ReadInt("Код розділу: ", 1, int.MaxValue));
+            if (index == -1) { Console.WriteLine("Такого розділу немає."); return; }
+
+            catActive[index] = !catActive[index];
+            string state = catActive[index] ? "увімкнено" : "вимкнено";
+            Console.WriteLine($"Розділ «{catNames[index]}» {state}.");
+        }
+
+        static void CategoryMenu()
+        {
+            Console.WriteLine("1 — показати довідник");
+            Console.WriteLine("2 — додати розділ");
+            Console.WriteLine("3 — вимкнути або увімкнути розділ");
+            int mode = ReadInt("Ваш вибір (1–3): ", 1, 3);
+            Console.WriteLine();
+
+            if (mode == 1) { ShowCategories(); }
+            else if (mode == 2) { AddCategory(); }
+            else { ToggleCategory(); }
         }
 
         static void IncreaseValue(int value)
