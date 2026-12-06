@@ -54,6 +54,8 @@ namespace Museum
 
         static double[] dayFactor = { 0.8, 0.8, 0.9, 1.0, 1.2, 1.6, 1.5 };
 
+        static string[] periodNames = { "до 1800", "1800–1899", "1900–1949", "1950–1999", "з 2000" };
+
         static void Main(string[] args)
         {
             Console.OutputEncoding = Encoding.UTF8;
@@ -72,6 +74,7 @@ namespace Museum
                     case "3": SearchExhibits(); Pause(); break;
                     case "4": EditExhibit(); Pause(); break;
                     case "5": DeleteExhibit(); Pause(); break;
+                    case "6": ShowPivot(); Pause(); break;
                     case "7": ShowSummary(); Pause(); break;
                     case "8": CategoryMenu(); Pause(); break;
                     case "9": FillSampleData(); Pause(); break;
@@ -93,6 +96,7 @@ namespace Museum
             Console.WriteLine("3 — знайти експонат");
             Console.WriteLine("4 — змінити експонат");
             Console.WriteLine("5 — видалити експонат");
+            Console.WriteLine("6 — зведена таблиця");
             Console.WriteLine("7 — підсумки");
             Console.WriteLine("8 — довідник розділів");
             Console.WriteLine("9 — заповнити тестовими даними");
@@ -855,6 +859,57 @@ namespace Museum
             return catCount < CatCapacity ? StoreCategory(name) : 0;
         }
 
+        static int PeriodIndex(int year)
+        {
+            if (year < 1800) { return 0; }
+            if (year < 1900) { return 1; }
+            if (year < 1950) { return 2; }
+            if (year < 2000) { return 3; }
+            return 4;
+        }
+
+        static int[,] BuildGrid()
+        {
+            int[,] grid = new int[catCount, periodNames.Length];
+            for (int k = 0; k < count; k++)
+            {
+                int row = CategoryIndex(sectionIds[k]);
+                if (row >= 0) { grid[row, PeriodIndex(years[k])]++; }
+            }
+            return grid;
+        }
+
+        static void PrintPivot(int[,] grid)
+        {
+            int rows = grid.GetLength(0);
+            int cols = grid.GetLength(1);
+
+            Console.Write("Розділ".PadRight(14));
+            for (int j = 0; j < cols; j++) { Console.Write(periodNames[j].PadLeft(13)); }
+            Console.WriteLine();
+            Console.WriteLine(new string('-', 14 + 13 * cols));
+
+            for (int i = 0; i < rows; i++)
+            {
+                Console.Write(catNames[i].PadRight(14));
+                for (int j = 0; j < cols; j++) { Console.Write($"{grid[i, j],13}"); }
+                Console.WriteLine();
+            }
+        }
+
+        static void ShowPivot()
+        {
+            if (catCount == 0)
+            {
+                Console.WriteLine("Довідник порожній, зведену таблицю будувати нема з чого.");
+                return;
+            }
+            if (count == 0) { Console.WriteLine("Експонатів поки немає."); return; }
+
+            Console.WriteLine("Кількість експонатів за розділами й періодами створення");
+            PrintPivot(BuildGrid());
+        }
+
         static void IncreaseValue(int value)
         {
             value = value + 100;
@@ -906,3 +961,4 @@ namespace Museum
 
     }
 }
+Додав зведену таблицю розділів за періодами створення
