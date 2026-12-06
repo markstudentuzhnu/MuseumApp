@@ -868,33 +868,58 @@ namespace Museum
             return 4;
         }
 
-        static int[,] BuildGrid()
+        static decimal[,] BuildGrid(bool sumMode)
         {
-            int[,] grid = new int[catCount, periodNames.Length];
+            decimal[,] grid = new decimal[catCount, periodNames.Length];
             for (int k = 0; k < count; k++)
             {
                 int row = CategoryIndex(sectionIds[k]);
-                if (row >= 0) { grid[row, PeriodIndex(years[k])]++; }
+                if (row >= 0) { grid[row, PeriodIndex(years[k])] += sumMode ? values[k] : 1; }
             }
             return grid;
         }
 
-        static void PrintPivot(int[,] grid)
+        static void PrintPivot(decimal[,] grid, bool sumMode)
         {
             int rows = grid.GetLength(0);
             int cols = grid.GetLength(1);
+            string format = sumMode ? "F2" : "F0";
+            decimal[] colTotals = new decimal[cols];
+            decimal grandTotal = 0;
 
             Console.Write("Розділ".PadRight(14));
             for (int j = 0; j < cols; j++) { Console.Write(periodNames[j].PadLeft(13)); }
-            Console.WriteLine();
-            Console.WriteLine(new string('-', 14 + 13 * cols));
+            Console.WriteLine("Разом".PadLeft(13));
+            Console.WriteLine(new string('-', 14 + 13 * (cols + 1)));
 
             for (int i = 0; i < rows; i++)
             {
+                decimal rowTotal = 0;
                 Console.Write(catNames[i].PadRight(14));
-                for (int j = 0; j < cols; j++) { Console.Write($"{grid[i, j],13}"); }
-                Console.WriteLine();
+                for (int j = 0; j < cols; j++)
+                {
+                    Console.Write(grid[i, j].ToString(format).PadLeft(13));
+                    rowTotal += grid[i, j];
+                    colTotals[j] += grid[i, j];
+                }
+                Console.WriteLine(rowTotal.ToString(format).PadLeft(13));
+                grandTotal += rowTotal;
             }
+
+            decimal colSum = 0;
+            Console.Write("Разом".PadRight(14));
+            for (int j = 0; j < cols; j++)
+            {
+                Console.Write(colTotals[j].ToString(format).PadLeft(13));
+                colSum += colTotals[j];
+            }
+            Console.WriteLine(grandTotal.ToString(format).PadLeft(13));
+
+            string rowsText = grandTotal.ToString(format);
+            string colsText = colSum.ToString(format);
+            string verdict = grandTotal == colSum ? "збіглися" : "НЕ збіглися";
+            Console.WriteLine($"\nПеревірка: сума підсумків рядків {rowsText}, " +
+                              $"стовпців {colsText} — {verdict}.");
         }
 
         static void ShowPivot()
@@ -906,8 +931,14 @@ namespace Museum
             }
             if (count == 0) { Console.WriteLine("Експонатів поки немає."); return; }
 
-            Console.WriteLine("Кількість експонатів за розділами й періодами створення");
-            PrintPivot(BuildGrid());
+            Console.WriteLine("1 — кількість експонатів");
+            Console.WriteLine("2 — сума оцінної вартості, грн");
+            bool sumMode = ReadInt("Режим (1–2): ", 1, 2) == 2;
+            Console.WriteLine();
+
+            string title = sumMode ? "Сума оцінної вартості, грн" : "Кількість експонатів";
+            Console.WriteLine($"{title} за розділами й періодами створення");
+            PrintPivot(BuildGrid(sumMode), sumMode);
         }
 
         static void IncreaseValue(int value)
@@ -961,4 +992,3 @@ namespace Museum
 
     }
 }
-Додав зведену таблицю розділів за періодами створення
