@@ -10,7 +10,6 @@ namespace Museum
         const decimal MaxValue = 1000000000m;
         const int TitleLength = 24;
         const int AuthorLength = 18;
-        const int SectionLength = 12;
         const int ConditionLength = 12;
         const int CatCapacity = 20;
         const int CategoryLength = 13;
@@ -21,7 +20,7 @@ namespace Museum
         static string[] titles = new string[Capacity];
         static string[] authors = new string[Capacity];
         static int[] years = new int[Capacity];
-        static string[] sections = new string[Capacity];
+        static int[] sectionIds = new int[Capacity];
         static decimal[] values = new decimal[Capacity];
         static string[] conditions = new string[Capacity];
         static bool[] exhibited = new bool[Capacity];
@@ -41,7 +40,7 @@ namespace Museum
 
         static string[] fieldTypes =
         {
-            "int", "string", "string", "int", "string", "decimal", "string", "bool"
+            "int", "string", "string", "int", "int", "decimal", "string", "bool"
         };
 
         static string[] sectionNames =
@@ -357,14 +356,14 @@ namespace Museum
             }
         }
 
-        static void StoreExhibit(string title, string author, int year, string section,
+        static void StoreExhibit(string title, string author, int year, int sectionId,
             decimal value, string condition, bool isExhibited)
         {
             ids[count] = nextId;
             titles[count] = title;
             authors[count] = author;
             years[count] = year;
-            sections[count] = section;
+            sectionIds[count] = sectionId;
             values[count] = value;
             conditions[count] = condition;
             exhibited[count] = isExhibited;
@@ -379,16 +378,21 @@ namespace Museum
                 Console.WriteLine("Сховище заповнене, видаліть щось зайве.");
                 return;
             }
+            if (!HasActiveCategory())
+            {
+                Console.WriteLine("Немає активних розділів. Спершу додайте розділ (пункт 8).");
+                return;
+            }
 
             string title = ReadText("Назва: ", TitleLength);
             string author = ReadText("Автор: ", AuthorLength);
             int year = ReadInt($"Рік створення (1–{DateTime.Today.Year}): ", 1, DateTime.Today.Year);
-            string section = ReadText("Розділ експозиції: ", SectionLength);
+            int sectionId = ReadCategory();
             decimal value = ReadDecimal("Оцінна вартість, грн (0–1000000000): ", 0m, MaxValue);
             string condition = ReadText("Стан (добрий, задовільний, реставрація): ", ConditionLength);
             bool isExhibited = ReadYesNo("Виставлений зараз (так/ні): ");
 
-            StoreExhibit(title, author, year, section, value, condition, isExhibited);
+            StoreExhibit(title, author, year, sectionId, value, condition, isExhibited);
             Console.WriteLine($"Додано експонат №{ids[count - 1]}.");
         }
 
@@ -424,7 +428,7 @@ namespace Museum
                     Console.WriteLine("Сховище заповнене, решту записів не додано.");
                     break;
                 }
-                StoreExhibit(sampleTitles[i], sampleAuthors[i], sampleYears[i], sampleSections[i],
+                StoreExhibit(sampleTitles[i], sampleAuthors[i], sampleYears[i], EnsureCategory(sampleSections[i]),
                     sampleValues[i], sampleConditions[i], sampleExhibited[i]);
                 added++;
             }
@@ -480,7 +484,7 @@ namespace Museum
         {
             string mark = exhibited[i] ? "так" : "ні";
             Console.WriteLine($"{ids[i],4}  {titles[i],-26}{authors[i],-20}{years[i],6}  " +
-                              $"{sections[i],-14}{values[i],15:F2}  {conditions[i],-14}{mark,9}");
+                              $"{CategoryName(sectionIds[i]),-14}{values[i],15:F2}  {conditions[i],-14}{mark,9}");
         }
 
         static void SearchExhibits()
@@ -621,7 +625,7 @@ namespace Museum
             titles[index] = EditText("Назва", titles[index], TitleLength);
             authors[index] = EditText("Автор", authors[index], AuthorLength);
             years[index] = EditInt("Рік створення", years[index], 1, DateTime.Today.Year);
-            sections[index] = EditText("Розділ експозиції", sections[index], SectionLength);
+            sectionIds[index] = EditCategory(sectionIds[index]);
             values[index] = EditDecimal("Оцінна вартість, грн", values[index], 0m, MaxValue);
             conditions[index] = EditText("Стан", conditions[index], ConditionLength);
             exhibited[index] = EditYesNo("Виставлений зараз (так/ні)", exhibited[index]);
@@ -652,7 +656,7 @@ namespace Museum
                 titles[i] = titles[i + 1];
                 authors[i] = authors[i + 1];
                 years[i] = years[i + 1];
-                sections[i] = sections[i + 1];
+                sectionIds[i] = sectionIds[i + 1];
                 values[i] = values[i + 1];
                 conditions[i] = conditions[i + 1];
                 exhibited[i] = exhibited[i + 1];
@@ -795,6 +799,60 @@ namespace Museum
             if (mode == 1) { ShowCategories(); }
             else if (mode == 2) { AddCategory(); }
             else { ToggleCategory(); }
+        }
+
+        static bool IsActiveCategory(int id)
+        {
+            int index = CategoryIndex(id);
+            return index >= 0 && catActive[index];
+        }
+
+        static bool HasActiveCategory()
+        {
+            for (int i = 0; i < catCount; i++)
+            {
+                if (catActive[i]) { return true; }
+            }
+            return false;
+        }
+
+        static void ShowActiveCategories()
+        {
+            Console.WriteLine("Розділи експозиції:");
+            for (int i = 0; i < catCount; i++)
+            {
+                if (catActive[i]) { Console.WriteLine($"  {catIds[i]} — {catNames[i]}"); }
+            }
+        }
+
+        static int ReadCategory()
+        {
+            ShowActiveCategories();
+            while (true)
+            {
+                int id = ReadInt("Код розділу: ", 1, int.MaxValue);
+                if (IsActiveCategory(id)) { return id; }
+                Console.WriteLine("Помилка: оберіть код із переліку.");
+            }
+        }
+
+        static int EditCategory(int current)
+        {
+            ShowActiveCategories();
+            while (true)
+            {
+                string input = AskKeep("Розділ, код", $"{current} — {CategoryName(current)}");
+                if (input.Length == 0) { return current; }
+                if (int.TryParse(input, out int id) && IsActiveCategory(id)) { return id; }
+                Console.WriteLine("Помилка: оберіть код із переліку.");
+            }
+        }
+
+        static int EnsureCategory(string name)
+        {
+            int index = CategoryIndexByName(name);
+            if (index >= 0) { return catIds[index]; }
+            return catCount < CatCapacity ? StoreCategory(name) : 0;
         }
 
         static void IncreaseValue(int value)
